@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compte-rendu de colposcopie</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <style>
   :root {
     --ink: #1f2328; --muted: #6b7280; --line: #d6d9de; --accent: #2f5d8a;
@@ -449,19 +450,28 @@ function fileName() {
 $("#btnPrint").onclick = () => { $("#report").innerHTML = buildReport(); window.print(); };
 
 $("#btnPdf").onclick = async () => {
-  if (!window.html2pdf) { alert("Module PDF indisponible (connexion internet requise).\nUtilisez « Imprimer » puis « Enregistrer au format PDF »."); return; }
+  if (!window.html2canvas || !window.jspdf) { alert("Module PDF indisponible (connexion internet requise).\nUtilisez « Imprimer » puis « Enregistrer au format PDF »."); return; }
   const btn = $("#btnPdf"); btn.disabled = true; btn.textContent = "Génération…";
-  const holder = el("div"); holder.style.cssText = "position:fixed;left:-10000px;top:0;";
+  // Le rapport est posé en haut à gauche, derrière la page (z-index -1) : visible pour la capture, invisible pour l'utilisateur.
+  const holder = el("div");
+  holder.style.cssText = "position:absolute;left:0;top:0;width:794px;z-index:-1;pointer-events:none;";
   holder.innerHTML = buildReport();
   document.body.appendChild(holder);
   try {
-    await html2pdf().set({
-      margin: 0, filename: fileName(),
-      image: { type: "jpeg", quality: 0.95 },
-      html2canvas: { scale: 2, useCORS: true },
-      jsPDF: { unit: "px", format: [794, 1123], orientation: "portrait", hotfixes: ["px_scaling"] },
-      pagebreak: { mode: ["css"], before: ".page-break" },
-    }).from(holder).save();
+    await Promise.all([...holder.querySelectorAll("img")].map(img => img.decode().catch(() => {})));
+    const pdf = new jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+    const pages = [...holder.querySelectorAll(".rp")];
+    for (let i = 0; i < pages.length; i++) {
+      const canvas = await html2canvas(pages[i], { scale: 2, backgroundColor: "#ffffff", scrollX: 0, scrollY: -window.scrollY, windowWidth: 794 });
+      let w = 210, h = canvas.height * w / canvas.width;
+      if (h > 297) { w = w * 297 / h; h = 297; }            // ne jamais dépasser une page A4
+      if (i > 0) pdf.addPage();
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", (210 - w) / 2, 0, w, h);
+    }
+    pdf.save(fileName());
+  } catch (err) {
+    console.error(err);
+    alert("Erreur lors de la création du PDF. Utilisez « Imprimer » puis « Enregistrer au format PDF ».");
   } finally {
     holder.remove(); btn.disabled = false; btn.textContent = "⬇ Télécharger le PDF";
   }
