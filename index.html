@@ -219,17 +219,19 @@ const TYPES = { text: "Texte libre (1 ligne)", textarea: "Texte libre (plusieurs
 const CFG_KEY = "colpo.fields.v1", DOC_KEY = "colpo.doctor";
 const OTHER = "__other__";
 
-const uid = () => Math.random().toString(36).slice(2, 9);
+/* Stockage local : uniquement la personnalisation des champs et le nom du médecin.
+   Les données de la patiente (nom, naissance, réponses, photos) ne sont JAMAIS enregistrées. */
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+const uid = () =>Math.random().toString(36).slice(2, 9);
 const withIds = list => list.map(f => ({ id: uid(), options: [], ...f }));
 let fields = loadFields();
 let values = {};          // id -> valeur
 let marks = { s1: [], s2: [] };
 let photos = [null, null, null, null];
 
-const store = {
-  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
-};
 function loadFields() {
   try { const s = JSON.parse(store.get(CFG_KEY)); if (Array.isArray(s) && s.length) return s; } catch {}
   return withIds(DEFAULT_FIELDS);
