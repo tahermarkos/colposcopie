@@ -61,7 +61,8 @@
   .chip { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 4px 11px; cursor: pointer; font-size: 13px; }
   .chip:hover { border-color: var(--accent); }
   .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .chip.on::before { content: "✓ "; }
+  .chip.on::after { content: " ✕"; opacity: .75; }
+  .chip.on:hover { background: var(--danger); border-color: var(--danger); }
 
   /* ---------- Mode personnalisation ---------- */
   .edit-panel { display: none; grid-column: 1 / -1; background: #fffaf0; border: 1px dashed #e0b84a; border-radius: 6px; padding: 8px; gap: 8px; }
@@ -88,6 +89,8 @@
   .slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
   .slot .rm { position: absolute; top: 6px; right: 6px; z-index: 2; background: rgba(255,255,255,.9); border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-size: 16px; }
   .slot input { display: none; }
+  .photo-cell { display: flex; flex-direction: column; gap: 6px; }
+  .caption { border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; width: 100%; text-align: center; }
 
   /* ---------- Rapport (impression / PDF) ---------- */
   #report { display: none; }
@@ -106,8 +109,10 @@
   .rp .rconc { border-top: 1px dotted #aaa; margin-top: 20px; padding-top: 14px; display: flex; justify-content: space-between; gap: 30px; padding-left: 235px; }
   .rp .rconc .t { white-space: pre-wrap; }
   .rp .rphotos { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-  .rp .rphoto { height: 470px; display: flex; align-items: center; justify-content: center; }
+  .rp .rcell { display: flex; flex-direction: column; }
+  .rp .rphoto { height: 440px; display: flex; align-items: center; justify-content: center; }
   .rp .rphoto img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .rp .rcaption { min-height: 18px; margin-top: 6px; text-align: center; font-size: 12px; font-style: italic; color: #333; }
   .page-break { break-before: page; page-break-before: always; }
 
   @media print {
@@ -196,28 +201,28 @@
 /* ===================== Configuration des champs ===================== */
 const DEFAULT_FIELDS = [
   { label: "DDR", type: "text" },
-  { label: "Gestité", type: "select", options: ["G0","G1","G2","G3","G4","G5","G6"] },
-  { label: "Parité", type: "select", options: ["P0","P1","P2","P3","P4","P5","P6"] },
+  { label: "Gestité", type: "multi", options: ["G0","G1","G2","G3","G4","G5","G6"] },
+  { label: "Parité", type: "multi", options: ["P0","P1","P2","P3","P4","P5","P6"] },
   { label: "Vaccin papillomavirus", type: "yesno" },
   { label: "Tabac", type: "yesno" },
   { label: "Traitement", type: "yesno" },
   { label: "Médecin correspondant", type: "text" },
-  { label: "Indication", type: "select", options: ["Cytologie ASC-US + HPV+","Cytologie LSIL","Cytologie LSIL + HPV 16","Cytologie LSIL + HPV 18","Cytologie HSIL","Cytologie ASC-H","Cytologie AGC","HPV 16+","HPV 18+","HPV autre+","Contrôle post-conisation"] },
+  { label: "Indication", type: "multi", options: ["Cytologie ASC-US + HPV+","Cytologie LSIL","Cytologie LSIL + HPV 16","Cytologie LSIL + HPV 18","Cytologie HSIL","Cytologie ASC-H","Cytologie AGC","HPV 16+","HPV 18+","HPV autre+","Contrôle post-conisation"] },
   { label: "Résultats cytologiques ou virologiques antérieurs", type: "text" },
-  { label: "Zone de jonction", type: "select", options: ["TZ1","TZ2","TZ3"] },
-  { label: "Surface", type: "select", options: ["Lisse","Condylomateuse","Micropapillaire","Irrégulière"] },
+  { label: "Zone de jonction", type: "multi", options: ["TZ1","TZ2","TZ3"] },
+  { label: "Surface", type: "multi", options: ["Lisse","Condylomateuse","Micropapillaire","Irrégulière"] },
   { label: "Colposcopie interprétable", type: "yesno" },
   { label: "Aspect de l'épithélium glandulaire", type: "textarea" },
-  { label: "Aspect du vagin", type: "select", options: ["Normal","Anormal"] },
-  { label: "Biopsie du col", type: "select", options: ["Non faite","Faite 1 fragment","Faite 2 fragments","Faite 3 fragments"] },
-  { label: "Biopsie du vagin", type: "select", options: ["Non faite","Faite"] },
+  { label: "Aspect du vagin", type: "multi", options: ["Normal","Anormal"] },
+  { label: "Biopsie du col", type: "multi", options: ["Non faite","Faite 1 fragment","Faite 2 fragments","Faite 3 fragments"] },
+  { label: "Biopsie du vagin", type: "multi", options: ["Non faite","Faite"] },
   { label: "Localisation Biopsie du col", type: "text" },
   { label: "Localisation Biopsie du vagin", type: "text" },
-  { label: "Curetage endocol", type: "select", options: ["Non fait","Fait"] },
-  { label: "Résultat de la Biopsie", type: "select", options: ["(en attente de résultats)","Normal","CIN1 / LSIL","CIN2 / HSIL","CIN3 / HSIL","Adénocarcinome in situ","Carcinome"] },
+  { label: "Curetage endocol", type: "multi", options: ["Non fait","Fait"] },
+  { label: "Résultat de la Biopsie", type: "multi", options: ["(en attente de résultats)","Normal","CIN1 / LSIL","CIN2 / HSIL","CIN3 / HSIL","Adénocarcinome in situ","Carcinome"] },
 ];
 const TYPES = { text: "Texte libre (1 ligne)", textarea: "Texte libre (plusieurs lignes)", select: "Liste déroulante (1 choix)", multi: "Choix multiple (plusieurs réponses)", yesno: "Oui / Non" };
-const CFG_KEY = "colpo.fields.v1", DOC_KEY = "colpo.doctor";
+const CFG_KEY = "colpo.fields.v2", OLD_CFG_KEY = "colpo.fields.v1", DOC_KEY = "colpo.doctor";
 const OTHER = "__other__";
 
 /* Stockage local : uniquement la personnalisation des champs et le nom du médecin.
@@ -232,9 +237,19 @@ let fields = loadFields();
 let values = {};          // id -> valeur
 let marks = { s1: [], s2: [] };
 let photos = [null, null, null, null];
+let captions = ["", "", "", ""];  // légendes des photos (non enregistrées)
 
 function loadFields() {
   try { const s = JSON.parse(store.get(CFG_KEY)); if (Array.isArray(s) && s.length) return s; } catch {}
+  // Ancienne personnalisation (v1) : on la garde, mais les listes déroulantes passent en choix multiple.
+  try {
+    const old = JSON.parse(store.get(OLD_CFG_KEY));
+    if (Array.isArray(old) && old.length) {
+      old.forEach(f => { if (f.type === "select") f.type = "multi"; });
+      store.set(CFG_KEY, JSON.stringify(old));
+      return old;
+    }
+  } catch {}
   return withIds(DEFAULT_FIELDS);
 }
 const saveFields = () => store.set(CFG_KEY, JSON.stringify(fields));
@@ -295,29 +310,34 @@ function buildControl(f) {
     add.onclick = () => { const t = other.value.trim(); if (t && !f.options.includes(t)) { f.options.push(t); saveFields(); } values[f.id] = t; renderFields(); };
     wrap.append(sel, other, add);
   } else if (f.type === "multi") {
+    // Les choix faits s'affichent au-dessus de la liste ; un clic sur un choix le retire.
     const chosen = Array.isArray(v) ? v : (v ? [v] : []);
+    const pick = t => { values[f.id] = [...chosen.filter(x => x !== t), t]; renderFields(); };
     const g = el("div", { className: "chips" });
-    f.options.forEach(o => {
-      const b = el("button", { type: "button", className: "chip" + (chosen.includes(o) ? " on" : ""), textContent: o });
-      b.onclick = () => {
-        const cur = Array.isArray(values[f.id]) ? values[f.id] : [];
-        // garde l'ordre de la liste
-        values[f.id] = cur.includes(o) ? cur.filter(x => x !== o) : f.options.filter(x => x === o || cur.includes(x));
-        b.classList.toggle("on");
-      };
+    chosen.forEach(o => {
+      const b = el("button", { type: "button", className: "chip on", textContent: o, title: "Cliquer pour retirer" });
+      b.onclick = () => { values[f.id] = chosen.filter(x => x !== o); renderFields(); };
       g.appendChild(b);
     });
-    const other = el("input", { type: "text", className: "other", placeholder: "Autre… (Entrée pour ajouter)" });
-    const add = el("button", { type: "button", className: "btn small", textContent: "＋", title: "Ajouter ce choix à la liste et le cocher" });
+    const sel = el("select");
+    sel.innerHTML = `<option value="">${chosen.length ? "＋ ajouter un choix…" : "— choisir —"}</option>` +
+      f.options.filter(o => !chosen.includes(o)).map(o => `<option>${esc(o)}</option>`).join("") +
+      `<option value="${OTHER}">Autre (saisie libre)…</option>`;
+    const other = el("input", { type: "text", className: "other", placeholder: "Saisir puis Entrée" });
+    const add = el("button", { type: "button", className: "btn small", textContent: "＋", title: "Ajouter ce choix à la liste et le sélectionner" });
+    other.style.display = add.style.display = "none";
+    sel.onchange = () => {
+      if (sel.value === OTHER) { other.style.display = add.style.display = ""; other.focus(); }
+      else if (sel.value) pick(sel.value);
+    };
     add.onclick = () => {
       const t = other.value.trim(); if (!t) return;
       if (!f.options.includes(t)) { f.options.push(t); saveFields(); }
-      const cur = Array.isArray(values[f.id]) ? values[f.id] : [];
-      values[f.id] = f.options.filter(x => x === t || cur.includes(x));
-      renderFields();
+      pick(t);
     };
     other.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add.click(); } };
-    wrap.append(g, other, add);
+    if (chosen.length) wrap.append(g);
+    wrap.append(sel, other, add);
   }
   return wrap;
 }
@@ -395,7 +415,11 @@ function renderPhotos() {
     slot.ondragover = e => { e.preventDefault(); slot.classList.add("dragover"); };
     slot.ondragleave = () => slot.classList.remove("dragover");
     slot.ondrop = e => { e.preventDefault(); slot.classList.remove("dragover"); const f = e.dataTransfer.files[0]; f && readPhoto(f, i); };
-    box.appendChild(slot);
+    const cap = el("input", { type: "text", className: "caption", placeholder: `Légende de la photo ${i + 1}`, value: captions[i] });
+    cap.oninput = () => captions[i] = cap.value;
+    const cell = el("div", { className: "photo-cell" });
+    cell.append(slot, cap);
+    box.appendChild(cell);
   });
 }
 function readPhoto(file, i) {
@@ -438,7 +462,7 @@ function buildReport() {
     </div>
   </div>`;
   if (pics.length) {
-    html += `<div class="rp page-break"><div class="rphotos">${photos.map(src => `<div class="rphoto">${src ? `<img src="${src}">` : ""}</div>`).join("")}</div></div>`;
+    html += `<div class="rp page-break"><div class="rphotos">${photos.map((src, i) => `<div class="rcell"><div class="rphoto">${src ? `<img src="${src}">` : ""}</div><div class="rcaption">${src ? esc(captions[i]) : ""}</div></div>`).join("")}</div></div>`;
   }
   return html;
 }
@@ -458,7 +482,11 @@ $("#btnPdf").onclick = async () => {
   holder.innerHTML = buildReport();
   document.body.appendChild(holder);
   try {
-    await Promise.all([...holder.querySelectorAll("img")].map(img => img.decode().catch(() => {})));
+    // attendre le chargement des photos, 3 s au maximum pour ne jamais rester bloqué
+    await Promise.race([
+      Promise.all([...holder.querySelectorAll("img")].map(img => img.decode().catch(() => {}))),
+      new Promise(r => setTimeout(r, 3000)),
+    ]);
     const pdf = new jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
     const pages = [...holder.querySelectorAll(".rp")];
     for (let i = 0; i < pages.length; i++) {
@@ -495,7 +523,7 @@ $("#btnResetCfg").onclick = () => {
 };
 $("#btnNew").onclick = () => {
   if (!confirm("Vider le formulaire pour un nouveau patient ?")) return;
-  values = {}; marks = { s1: [], s2: [] }; photos = [null, null, null, null];
+  values = {}; marks = { s1: [], s2: [] }; photos = [null, null, null, null]; captions = ["", "", "", ""];
   $("#patientName").value = ""; $("#birthDate").value = ""; $("#conclusion").value = "";
   $("#examDate").value = today(); updateDateLong();
   renderFields(); drawMarks(); renderPhotos();
